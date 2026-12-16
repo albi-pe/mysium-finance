@@ -13,10 +13,10 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
         className="mt-6"
         action={async () => {
           "use server";
-          await signIn("authentik", { redirectTo: "/" });
+          await signIn("oidc", { redirectTo: "/" });
         }}
       >
-        <button className="min-h-11 w-full rounded-lg bg-primary px-4 font-medium text-primary-foreground">Sign in with Mysium</button>
+        <button className="min-h-11 w-full rounded-lg bg-primary px-4 font-medium text-primary-foreground">{`Sign in with ${process.env.OIDC_NAME ?? "your account"}`}</button>
       </form>
     </div>
   );

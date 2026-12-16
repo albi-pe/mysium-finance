@@ -1,3 +1,5 @@
 node_modules
 .next
+packages/web/public/shortcut/
+.env
 *.tsbuildinfo

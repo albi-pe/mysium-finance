@@ -1,5 +1,4 @@
 import NextAuth from "next-auth";
-import Authentik from "next-auth/providers/authentik";
 
 declare module "next-auth" {
   interface Session {
@@ -8,9 +7,10 @@ declare module "next-auth" {
 }
 
 /**
- * Identity only: this app never calls Authentik's API, so there is no access
- * token to refresh. Access is decided by the Authentik policy binding; the
- * FINANCE_ALLOWED_USERS check is a second lock in case that binding is lost.
+ * Sign-in through any OpenID Connect provider (Authentik, Keycloak, Authelia, Zitadel, …).
+ * Identity only: the app never calls the provider's API, so there is no access token to
+ * refresh. FINANCE_ALLOWED_USERS is required — with it empty, nobody can sign in, so a
+ * misconfigured provider cannot open the app to everyone it knows.
  * The config is a function so the build reads no environment.
  */
 export const {
@@ -23,19 +23,22 @@ export const {
   session: { maxAge: 12 * 3600 },
   pages: { signIn: "/signin", error: "/signin" },
   providers: [
-    Authentik({
-      clientId: process.env.AUTH_AUTHENTIK_ID,
-      clientSecret: process.env.AUTH_AUTHENTIK_SECRET,
-      issuer: process.env.AUTH_AUTHENTIK_ISSUER,
-    }),
+    {
+      id: "oidc",
+      name: process.env.OIDC_NAME ?? "OpenID Connect",
+      type: "oidc",
+      issuer: process.env.OIDC_ISSUER,
+      clientId: process.env.OIDC_CLIENT_ID,
+      clientSecret: process.env.OIDC_CLIENT_SECRET,
+    },
   ],
   callbacks: {
     signIn({ profile }) {
       const allowed = (process.env.FINANCE_ALLOWED_USERS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-      return allowed.includes(String(profile?.preferred_username ?? ""));
+      return allowed.includes(username(profile));
     },
     jwt({ token, profile }) {
-      if (profile) token.username = String(profile.preferred_username);
+      if (profile) token.username = username(profile);
       return token;
     },
     session({ session, token }) {
@@ -44,3 +47,6 @@ export const {
     },
   },
 }));
+
+const username = (profile: Record<string, unknown> | undefined) =>
+  String(profile?.[process.env.OIDC_USERNAME_CLAIM ?? "preferred_username"] ?? "");

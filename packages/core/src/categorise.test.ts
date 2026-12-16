@@ -6,7 +6,7 @@ const t = (o: Partial<Parameters<typeof ruleLabel>[0]>) => ({ id: "1", amount: -
 test("merchantKey collapses chains and store numbers", () => {
   expect(merchantKey("Coop-1997 Bern T Bern")).toBe("COOP");
   expect(merchantKey("COOP PRONTO AG BERN")).toBe("COOP PRONTO");
-  expect(merchantKey("LSP*Pizzeria Roma Bern")).toBe("PIZZERIA ROMA LANGENTHAL");
+  expect(merchantKey("LSP*Pizzeria Roma Bern")).toBe("PIZZERIA ROMA");
 });
 
 test("layers: transfer, user rule, seed, hint", () => {

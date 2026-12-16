@@ -15,6 +15,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN cd packages/web && bun --bun ./node_modules/.bin/next build
 
 FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b
+LABEL org.opencontainers.image.source="https://github.com/orthizar/mysium-finance" org.opencontainers.image.licenses="AGPL-3.0-only"
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=8080 HOSTNAME=0.0.0.0
 COPY --from=build /app/packages/web/.next/standalone ./

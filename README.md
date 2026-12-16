@@ -1,0 +1,83 @@
+# Mysium Finance
+
+Self-hosted personal finance for Swiss bank customers. Upload your bank's PDF statements,
+check every parsed value against the original document, and get categorised spending,
+budgets, savings goals and investment records — on your own hardware.
+
+- **Exact imports, not guesses.** Statements are parsed from word coordinates and must
+  *reconcile*: opening balance + bookings = closing balance. A document that does not add up
+  goes to review instead of into your numbers.
+- **See what was parsed.** The review view draws a box around every parsed booking on the
+  rendered PDF. Tap a booking to find it on the page, or tap the page to find the booking.
+- **Categorisation you can trust.** It works in layers: your own rules, then built-in rules,
+  then the card's merchant category, then a small classifier whose precision is measured on
+  held-out data. Anything uncertain lands in a review inbox, where *Always for this merchant*
+  turns one decision into a rule.
+- **Budgets, goals, shared costs.** Set monthly budgets per category and track savings goals.
+  Link the money friends pay you back to the dinner it was for.
+- **Mobile first.** Upload from the iOS share sheet with a Shortcut and a per-device token.
+
+Supported today: **PostFinance**. This covers account statements, Visa and prepaid card bills,
+fund savings-plan documents, interest and fee closings, and payment confirmations. More banks
+are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Architecture
+
+Three containers and Postgres, all on [Bun](https://bun.sh):
+
+| Service | What it does |
+|---|---|
+| `web` | Next.js app with OpenID Connect sign-in. The only service exposed |
+| `backend` | Hono API on the internal network, plus `POST /api/ingest` for the share sheet |
+| `worker` | Parsing, categorising and other jobs from a Postgres-backed queue |
+| `db` | Postgres. Data plus the job queue |
+
+Originals are stored content-addressed and kept, so any document can be re-parsed when a
+parser improves. More in [docs/architecture.md](docs/architecture.md).
+
+## Running it
+
+You need Docker, a reverse proxy with TLS, and an OpenID Connect provider (Authentik,
+Keycloak, Authelia, Zitadel, …).
+
+1. Register an OIDC client with redirect URI `https://<your-host>/api/auth/callback/oidc`.
+2. Copy [`compose.yaml`](compose.yaml) and [`.env.example`](.env.example) to `.env`, then fill
+   it in. `FINANCE_ALLOWED_USERS` is required: with it empty, nobody can sign in.
+3. `docker compose up -d`, then point your proxy at the `web` service on port 8080. Route
+   `POST /api/ingest` to `backend:8080` only if you want share-sheet uploads.
+
+Images: `ghcr.io/orthizar/mysium-finance-web` and `ghcr.io/orthizar/mysium-finance-server`.
+
+### iOS share sheet (optional)
+
+```bash
+python3 scripts/build-shortcut.py https://finance.example.com   # writes the unsigned shortcut
+scripts/sign-shortcut.sh                                         # on a Mac: signs it
+```
+
+Mount the signed file into the web container at `FINANCE_SHORTCUT_PATH`, create an upload
+token under **Settings**, and import the Shortcut on your phone. The Shortcut asks for the
+token on import; it never contains one.
+
+## Development
+
+```bash
+bun install
+bun run test
+bun run typecheck
+cd packages/core && bun scripts/check.ts <dir-of-statements>   # parse a folder, report reconciliation
+```
+
+`bun scripts/dump.ts file.pdf` prints a PDF as positioned words, which is where every parser
+starts.
+
+## Privacy
+
+Your statements never leave your server. The app makes no outbound calls, except to your
+identity provider and, once configured, an inference endpoint of your choice. Never attach
+real statements to issues: describe the layout, or anonymise the output of `dump.ts`.
+
+## License
+
+[AGPL-3.0-only](LICENSE). If you run a modified version as a service for others, you must
+offer them its source.

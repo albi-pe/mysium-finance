@@ -1,0 +1,59 @@
+# Example deployment. Put a TLS reverse proxy in front of `web` (port 8080), and optionally
+# route `POST /api/ingest` to `backend` (port 8080) for iOS share-sheet uploads.
+x-server-env: &server-env
+  DATABASE_URL: postgres://finance:${POSTGRES_PASSWORD}@db:5432/finance
+  FINANCE_INTERNAL_TOKEN_FILE: /run/secrets/internal_token
+  FINANCE_FILES_DIR: /data/files
+  FINANCE_OWN_NAMES: ${FINANCE_OWN_NAMES:-}
+
+services:
+  web:
+    image: ghcr.io/orthizar/mysium-finance-web:0.2.0
+    restart: unless-stopped
+    environment:
+      AUTH_URL: ${AUTH_URL}
+      AUTH_SECRET: ${AUTH_SECRET}
+      OIDC_ISSUER: ${OIDC_ISSUER}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET}
+      OIDC_NAME: ${OIDC_NAME:-}
+      FINANCE_ALLOWED_USERS: ${FINANCE_ALLOWED_USERS}
+      FINANCE_BACKEND_URL: http://backend:8080
+      FINANCE_INTERNAL_TOKEN: ${FINANCE_INTERNAL_TOKEN}
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on: [backend]
+
+  backend:
+    image: ghcr.io/orthizar/mysium-finance-server:0.2.0
+    command: ["backend"]
+    restart: unless-stopped
+    environment: *server-env
+    secrets: [internal_token]
+    volumes: [files:/data/files]
+    depends_on: [db]
+
+  worker:
+    image: ghcr.io/orthizar/mysium-finance-server:0.2.0
+    command: ["worker"]
+    restart: unless-stopped
+    environment: *server-env
+    secrets: [internal_token]
+    volumes: [files:/data/files]
+    depends_on: [db]
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: finance
+      POSTGRES_USER: finance
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [db:/var/lib/postgresql/data]
+
+secrets:
+  internal_token:
+    environment: FINANCE_INTERNAL_TOKEN
+
+volumes:
+  files:
+  db:

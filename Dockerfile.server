@@ -1,7 +1,8 @@
 # finance-server: the backend (default) and the worker (`command: worker`).
 # Bun installs and runs; TypeScript is executed directly, so there is no build stage.
-# Types are checked in CI, not here. Pinned by tag and digest.
+# Types are checked in CI, not here. Base image pinned by tag and digest.
 FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b
+LABEL org.opencontainers.image.source="https://github.com/orthizar/mysium-finance" org.opencontainers.image.licenses="AGPL-3.0-only"
 WORKDIR /app
 ENV NODE_ENV=production PORT=8080
 COPY package.json bun.lock ./

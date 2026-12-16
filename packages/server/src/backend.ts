@@ -8,7 +8,7 @@ import { pathOf } from "./store";
 
 /**
  * The API. The web tier calls /v1 over the stack's internal network, with a
- * shared token and the signed-in username. the reverse proxy routes exactly one path
+ * shared token and the signed-in username. The reverse proxy routes exactly one path
  * here directly: POST /api/ingest, authenticated by a per-device ingest token.
  */
 const sql = connect();

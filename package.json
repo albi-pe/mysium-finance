@@ -1,5 +1,12 @@
 {
-  "name": "finance",
+  "name": "mysium-finance",
   "private": true,
-  "workspaces": ["packages/*"]
+  "license": "AGPL-3.0-only",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "bun test packages",
+    "typecheck": "cd packages/core && ./node_modules/.bin/tsc --noEmit -p . && cd ../server && ../core/node_modules/.bin/tsc --noEmit -p . && cd ../web && ./node_modules/.bin/tsc --noEmit"
+  }
 }

@@ -1,15 +1,13 @@
 import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { backendJson } from "@/lib/api";
+import { SHORTCUT_PATH } from "@/lib/shortcut";
 import { Tokens, type Token } from "./tokens";
 
 export const metadata = { title: "Settings" };
 
-const SIGNED = "shortcut/mysium-finance.shortcut";
-
 export default async function Settings() {
   const { tokens } = await backendJson<{ tokens: Token[] }>("/v1/tokens");
-  const signed = existsSync(join(process.cwd(), "public", SIGNED));
+  const signed = existsSync(SHORTCUT_PATH);
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Settings</h1>
@@ -24,7 +22,7 @@ export default async function Settings() {
           <li>Create a token below and copy it. It is shown once.</li>
           <li>
             {signed ? (
-              <a href={`/${SIGNED}`} className="text-brand-ink underline">
+              <a href="/shortcut" className="text-brand-ink underline">
                 Add the shortcut
               </a>
             ) : (
@@ -36,8 +34,8 @@ export default async function Settings() {
         </ol>
         {!signed && (
           <p className="rounded-lg bg-warning/15 p-3 text-sm">
-            iOS only imports signed shortcuts. On the Mac, run <code>scripts/sign-shortcut.sh</code>, then
-            commit the signed file it writes to <code>public/shortcut/</code>.
+            iOS only imports signed shortcuts. Build it with <code>scripts/build-shortcut.py https://your-host</code>,
+            sign it on a Mac with <code>scripts/sign-shortcut.sh</code>, and mount the result at <code>{SHORTCUT_PATH}</code>.
           </p>
         )}
       </section>

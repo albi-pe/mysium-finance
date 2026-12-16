@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the unsigned Mysium Finance share-sheet Shortcut.
 
-  python3 scripts/build-shortcut.py   # writes packages/web/public/shortcut/mysium-finance.unsigned.plist
+  python3 scripts/build-shortcut.py https://finance.example.com   # writes packages/web/public/shortcut/mysium-finance.unsigned.plist
 
 Workflow: ask for the upload token once at import (an Import Question, so no token
 is ever in this repository) -> for each shared file, POST it as multipart `file` to
@@ -15,7 +15,12 @@ import plistlib
 import uuid
 from pathlib import Path
 
-URL = "https://finance.example.com/api/ingest"
+import sys
+
+if len(sys.argv) != 2 or not sys.argv[1].startswith("https://"):
+    sys.exit("usage: python3 scripts/build-shortcut.py https://finance.example.com")
+BASE = sys.argv[1].rstrip("/")
+URL = f"{BASE}/api/ingest"
 OBJ = "￼"  # Shortcuts' placeholder for an inline variable
 
 
@@ -90,7 +95,7 @@ shortcut = {
             "ActionIndex": 0,
             "Category": "Parameter",
             "ParameterKey": "WFTextActionText",
-            "Text": "Paste your upload token from finance.example.com → Settings → Upload tokens",
+            "Text": f"Paste your upload token from {BASE} → Settings → Upload tokens",
             "DefaultValue": "",
         }
     ],
