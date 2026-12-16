@@ -1,11 +1,18 @@
-import { counterparty, extractWords, parse, PARSER_VERSION, type Sql } from "@finance/core";
+import { counterparty, extractWords, jobs, parse, PARSER_VERSION, type Sql } from "@finance/core";
+import { config } from "./llm";
 import { pathOf } from "./store";
 
 /** Parse one stored file and replace its statement and bookings. Idempotent. */
 export async function parseFile(sql: Sql, fileId: string) {
   const [file] = await sql`select id, owner, sha256, kind, mime from files where id = ${fileId}`;
   if (!file) return;
-  if (file.mime !== "application/pdf") return; // receipts arrive with the inference step
+  if (file.kind === "receipt") {
+    // Receipts are read by the model; a re-parse re-runs that extraction.
+    const model = file.mime === "application/pdf" ? config().text : config().vision;
+    await jobs.enqueue(sql, "receipt_extract", { fileId, model }, "llm");
+    return;
+  }
+  if (file.mime !== "application/pdf") return;
   const pdf = await extractWords(new Uint8Array(await Bun.file(pathOf(file.sha256)).arrayBuffer()));
   const r = parse(file.kind, pdf);
 
@@ -64,4 +71,11 @@ export async function parseFile(sql: Sql, fileId: string) {
                on conflict (owner, dedupe_key) do nothing`;
     }
   });
+
+  // New bookings may be what a waiting receipt was paid with. One queued re-match per owner is
+  // enough, however many statements a ZIP brings.
+  await sql`insert into jobs (kind, payload)
+            select 'receipt_rematch', ${sql.json({ owner: file.owner })}
+            where exists (select 1 from receipts where owner = ${file.owner} and status in ('extracted', 'unmatched', 'ambiguous'))
+              and not exists (select 1 from jobs where kind = 'receipt_rematch' and status = 'queued' and payload->>'owner' = ${file.owner})`;
 }

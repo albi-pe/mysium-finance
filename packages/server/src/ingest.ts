@@ -1,5 +1,6 @@
 import { jobs, kindFromName, type Sql } from "@finance/core";
 import { unzipSync } from "fflate";
+import { config } from "./llm";
 import { put } from "./store";
 
 const ACCEPT = /\.(pdf|jpe?g|png|heic|webp)$/i;
@@ -23,11 +24,17 @@ export async function ingest(sql: Sql, owner: string, name: string, bytes: Uint8
   if (!ACCEPT.test(name)) return [{ name, skipped: "not a PDF, image or ZIP" }];
   const sha = await put(bytes);
   const ext = name.split(".").pop()!.toLowerCase();
+  // A PDF without a PostFinance prefix is taken for a receipt; images always are.
+  const known = ext === "pdf" ? kindFromName(name) : "unknown";
+  const kind = known === "unknown" ? "receipt" : known;
   const [row] = await sql`
     insert into files (owner, sha256, name, mime, size, kind)
-    values (${owner}, ${sha}, ${name}, ${MIME[ext] ?? "application/octet-stream"}, ${bytes.length}, ${ext === "pdf" ? kindFromName(name) : "receipt"})
+    values (${owner}, ${sha}, ${name}, ${MIME[ext] ?? "application/octet-stream"}, ${bytes.length}, ${kind})
     on conflict (owner, sha256) do nothing returning id`;
   if (!row) return [{ name, duplicate: true }];
-  await jobs.enqueue(sql, "parse", { fileId: row.id });
+  if (kind === "receipt") {
+    const model = ext === "pdf" ? config().text : config().vision;
+    await jobs.enqueue(sql, "receipt_extract", { fileId: row.id, model }, "llm");
+  } else await jobs.enqueue(sql, "parse", { fileId: row.id });
   return [{ name, id: row.id as string }];
 }

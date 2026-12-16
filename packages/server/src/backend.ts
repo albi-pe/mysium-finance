@@ -1,6 +1,7 @@
 import { connect, jobs, migrate, PARSER_VERSION } from "@finance/core";
 import { Hono } from "hono";
 import { ingest } from "./ingest";
+import { receiptRoutes } from "./routes/receipts";
 import { pathOf } from "./store";
 
 /**
@@ -27,6 +28,8 @@ app.use("/v1/*", async (c, next) => {
   c.set("owner", owner);
   await next();
 });
+
+app.route("/v1", receiptRoutes(sql));
 
 app.post("/v1/files", async (c) => {
   const body = await c.req.parseBody({ all: true });
