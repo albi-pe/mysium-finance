@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 
 const ITEMS = [
   { href: "/", label: "Overview", icon: "M3 12l9-9 9 9M5 10v10h14V10" },
+  { href: "/spending", label: "Spending", icon: "M4 20V10m6 10V4m6 16v-7m4 7H2" },
   { href: "/transactions", label: "Transactions", icon: "M4 6h16M4 12h16M4 18h10" },
   { href: "/upload", label: "Upload", icon: "M12 16V4m0 0l-5 5m5-5l5 5M4 20h16" },
   { href: "/documents", label: "Documents", icon: "M7 3h7l5 5v13H7zM14 3v5h5" },
@@ -35,13 +36,16 @@ export function Nav() {
               </Link>
             ))}
           </nav>
+          <Link href="/settings" aria-label="Settings" aria-current={active("/settings") ? "page" : undefined} className="ml-auto flex size-11 items-center justify-center rounded-md text-muted-foreground aria-[current=page]:text-brand-ink md:hidden">
+            <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d={ITEMS.at(-1)!.icon} /></svg>
+          </Link>
         </div>
       </header>
       <nav
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
-        {ITEMS.map((i) => (
+        {ITEMS.filter((i) => i.href !== "/settings").map((i) => (
           <Link
             key={i.href}
             href={i.href}

@@ -1,11 +1,23 @@
 import { connect, jobs, migrate } from "@finance/core";
+import { categoriseOwner, seedCategories } from "./categorise-job";
 import { parseFile } from "./parse-job";
 
 const sql = connect();
 await migrate(sql);
+await seedCategories(sql);
 
 const handlers: Record<string, (p: any) => Promise<void>> = {
-  parse: (p: { fileId: string }) => parseFile(sql, p.fileId),
+  parse: async (p: { fileId: string }) => {
+    await parseFile(sql, p.fileId);
+    const [f] = await sql`select owner from files where id = ${p.fileId}`;
+    // One pending categorise per owner is enough: it covers every file parsed before it runs.
+    if (f) await sql`insert into jobs (kind, payload) select 'categorise', ${sql.json({ owner: f.owner })}
+                     where not exists (select 1 from jobs where kind = 'categorise' and status = 'queued' and payload->>'owner' = ${f.owner})`;
+  },
+  categorise: async (p: { owner: string }) => {
+    const r = await categoriseOwner(sql, p.owner);
+    console.log(`[worker] categorised ${r.labelled}/${r.total}; holdout ${r.applied}/${r.holdout} applied, precision ${r.precision?.toFixed(3) ?? "n/a"}`);
+  },
 };
 
 let stopping = false;

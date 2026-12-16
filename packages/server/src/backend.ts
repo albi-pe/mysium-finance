@@ -1,6 +1,8 @@
 import { connect, jobs, migrate, PARSER_VERSION } from "@finance/core";
 import { Hono } from "hono";
+import { seedCategories } from "./categorise-job";
 import { ingest } from "./ingest";
+import { money } from "./routes/money";
 import { ingestRoute, sqlDeps, tokenRoutes } from "./routes/tokens";
 import { pathOf } from "./store";
 
@@ -11,6 +13,7 @@ import { pathOf } from "./store";
  */
 const sql = connect();
 await migrate(sql);
+await seedCategories(sql);
 const INTERNAL = (await Bun.file(process.env.FINANCE_INTERNAL_TOKEN_FILE ?? "/run/secrets/internal_token").text()).trim();
 const MAX_UPLOAD = 200 * 1024 * 1024;
 
@@ -83,7 +86,7 @@ app.get("/v1/transactions", async (c) => {
   const offset = Number(c.req.query("offset") ?? 0);
   const like = q ? `%${q}%` : null;
   const rows = await sql`
-    select t.id, t.booking_date, t.amount, t.text, t.counterparty, t.category_hint, t.fx, t.file_id, a.kind as account_kind, a.number as account
+    select t.id, t.booking_date, t.amount, t.text, t.counterparty, t.category_hint, t.category_id, t.fx, t.file_id, a.kind as account_kind, a.number as account
     from transactions t join accounts a on a.id = t.account_id
     where t.owner = ${c.get("owner")}
       and (${like}::text is null or t.text ilike ${like} or t.counterparty ilike ${like} or t.category_hint ilike ${like})
@@ -92,20 +95,29 @@ app.get("/v1/transactions", async (c) => {
 });
 
 /**
- * Monthly in/out. Transfers between own accounts and card top-ups are not
- * income or spending; until categories exist they are excluded by text.
+ * Monthly in/out by category kind: transfers between own accounts and saving/investing are
+ * neither income nor spending, and a linked payback nets its expense instead of being income.
  */
 app.get("/v1/summary/monthly", async (c) => {
+  const owner = c.get("owner");
   const rows = await sql`
-    select to_char(date_trunc('month', booking_date), 'YYYY-MM') as month,
-      sum(amount) filter (where amount > 0) as income,
-      -sum(amount) filter (where amount < 0) as spending
-    from transactions
-    where owner = ${c.get("owner")}
-      and text !~* '^(KONTOÜBERTRAG|Online Ladung Kartenkonto|Ihre Zahlung|LADUNG KREDITKARTENKONTO|Übertrag)'
+    select to_char(date_trunc('month', t.booking_date), 'YYYY-MM') as month,
+      sum(t.amount) filter (where t.amount > 0 and k.kind = 'income') as income,
+      -sum(t.amount) filter (where k.kind = 'expense') as spending,
+      -sum(t.amount) filter (where k.kind = 'savings') as saved
+    from transactions t left join categories k on k.id = coalesce(t.category_id, 'other.uncategorised')
+    where t.owner = ${owner} and t.id not in (select income_id from reimbursements where owner = ${owner})
     group by 1 order by 1`;
-  return c.json({ months: rows });
+  // Reimbursement income is subtracted from the month of the expense it pays back.
+  const back = await sql`
+    select to_char(date_trunc('month', e.booking_date), 'YYYY-MM') as month, sum(i.amount) as amount
+    from reimbursements r join transactions e on e.id = r.expense_id join transactions i on i.id = r.income_id
+    where r.owner = ${owner} group by 1`;
+  const m = new Map(back.map((b) => [b.month as string, Number(b.amount)]));
+  return c.json({ months: rows.map((r) => ({ ...r, spending: String(Number(r.spending ?? 0) - (m.get(r.month) ?? 0)) })) });
 });
+
+app.route("/v1", money(sql));
 
 app.get("/v1/status", async (c) => {
   const counts = await sql`select requires, status, count(*)::int as n from jobs group by 1, 2`;

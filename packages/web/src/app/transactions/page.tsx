@@ -1,10 +1,12 @@
 import { TxnRow, type Txn } from "@/components/txn-row";
 import { backendJson } from "@/lib/api";
+import { categories } from "@/lib/categories";
 
 export const metadata = { title: "Transactions" };
 
 export default async function Transactions({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;
+  const { label } = await categories();
   const { transactions } = await backendJson<{ transactions: Txn[] }>(`/v1/transactions?limit=300&q=${encodeURIComponent(q)}`);
   return (
     <div className="space-y-4">
@@ -22,7 +24,7 @@ export default async function Transactions({ searchParams }: { searchParams: Pro
         />
       </form>
       <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4">
-        {transactions.map((t) => <TxnRow key={t.id} t={t} />)}
+        {transactions.map((t) => <TxnRow key={t.id} t={t} category={label(t.category_id)} />)}
         {!transactions.length && <li className="py-6 text-center text-muted-foreground">No transactions found.</li>}
       </ul>
     </div>
