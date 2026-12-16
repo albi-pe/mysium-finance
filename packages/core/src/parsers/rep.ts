@@ -1,0 +1,152 @@
+import { wordLines, type PdfText, type Word } from "../pdf";
+import { box, check, isoDate, rappen, sum, text, type ParsedStatement, type ParsedTxn } from "./common";
+
+/**
+ * PostFinance account statement (Kontoauszug, `REP_*`).
+ *
+ * Columns are found from the header row on each page; an amount belongs to the
+ * column whose header it is right-aligned under. A line with an amount starts
+ * a booking (the date carries over when omitted); a line with only text is a
+ * detail of the booking above.
+ */
+export function parseRep(pdf: PdfText): ParsedStatement {
+  type Col = "credit" | "debit" | "valuta" | "saldo";
+  let cols: { name: Col; x1: number }[] = [];
+  let textX = 110;
+  let headerSeen = false;
+  let date: string | undefined;
+  let opening: number | undefined;
+  let closing: number | undefined;
+  let totals: { credit: number; debit: number } | undefined;
+  let account = "";
+  let periodStart: string | undefined;
+  let periodEnd: string | undefined;
+  const txns: ParsedTxn[] = [];
+  let cur: ParsedTxn | undefined;
+  let page = 0;
+  let proof = false;
+
+  for (const line of wordLines(pdf.words)) {
+    const lt = text(line);
+    if (line[0]!.page !== page) {
+      page = line[0]!.page;
+      headerSeen = false;
+      cur = undefined;
+    }
+    if (/^Buchungsnachweis/.test(lt)) proof = true;
+    const iban = /^IBAN\s*(CH[\d ]+)/.exec(lt);
+    if (iban && !account) account = iban[1]!.replace(/\s/g, "");
+    const per = /Kontoauszug\s+(\d{2}\.\s?\d{2}\.\s?\d{4})\s*-\s*(\d{2}\.\s?\d{2}\.\s?\d{4})/.exec(lt);
+    if (per) [periodStart, periodEnd] = [isoDate(per[1]!), isoDate(per[2]!)];
+
+    if (/^Datum\b.*Gutschrift.*Lastschrift/.test(lt)) {
+      const at = (label: string) => line.find((w) => w.text.startsWith(label));
+      const found: [Col, string, number][] = [
+        ["credit", "Gutschrift", 0],
+        ["debit", "Lastschrift", 0],
+        ["valuta", "Valuta", 30],
+        ["saldo", "Saldo", 0],
+      ];
+      cols = found.flatMap(([name, label, dx]) => {
+        const w = at(label);
+        return w ? [{ name, x1: w.x1 + dx }] : [];
+      });
+      textX = (at("Text")?.x0 ?? 112) - 2;
+      headerSeen = true;
+      continue;
+    }
+    if (!headerSeen) continue;
+    if (/^Bitte überprüfen|^Freundliche/.test(lt)) {
+      headerSeen = false;
+      continue;
+    }
+
+    // Split the line into date / text / column cells.
+    const dateWs: Word[] = [];
+    const textWs: Word[] = [];
+    const cells: Record<Col, Word[]> = { credit: [], debit: [], valuta: [], saldo: [] };
+    const firstCol = cols[0]!.x1 - 70;
+    for (const w of joinThousands(line)) {
+      if (w.x1 <= textX) dateWs.push(w);
+      else if (w.x0 < firstCol) textWs.push(w);
+      else {
+        const c = cols.reduce((a, b) => (Math.abs(b.x1 - w.x1) < Math.abs(a.x1 - w.x1) ? b : a));
+        cells[c.name].push(w);
+      }
+    }
+    const d = isoDate(text(dateWs));
+    if (d) date = d;
+    const amt = (c: Col) => (cells[c].length ? rappen(cells[c].map((w) => w.text).join("")) : undefined);
+    const credit = amt("credit");
+    const debit = amt("debit");
+    const saldo = amt("saldo");
+    const label = text(textWs);
+
+    if (/^Kontostand/.test(label)) {
+      if (saldo === undefined) continue;
+      if (opening === undefined && txns.length === 0) opening = saldo;
+      else closing = saldo;
+      cur = undefined;
+      continue;
+    }
+    if (/^Total\b/.test(label)) {
+      totals = { credit: credit ?? 0, debit: debit ?? 0 };
+      cur = undefined;
+      continue;
+    }
+    if (/^Übertrag/.test(label)) continue;
+
+    if ((credit !== undefined || debit !== undefined) && date) {
+      cur = {
+        date,
+        valueDate: isoDate(cells.valuta.map((w) => w.text).join("")),
+        amount: (credit ?? 0) - (debit ?? 0),
+        currency: "CHF",
+        text: label,
+        details: [],
+        boxes: [box(line)],
+      };
+      txns.push(cur);
+    } else if (cur && label) {
+      cur.details.push(label);
+      cur.boxes.push(box(line));
+    }
+  }
+
+  if (proof) {
+    // A single-booking confirmation: no balances; it is matched to the statement row later.
+    const checks = [check("exactly one booking", 1, txns.length)];
+    return { kind: "account", proof: true, account, opening: 0, closing: 0, txns, checks, reconciled: checks[0]!.ok };
+  }
+  const o = opening ?? 0;
+  const c = closing ?? o;
+  const checks = [check("opening + bookings = closing", c - o, sum(txns.map((t) => t.amount)))];
+  if (totals) {
+    checks.push(check("credits = Total", totals.credit, sum(txns.filter((t) => t.amount > 0).map((t) => t.amount))));
+    checks.push(check("debits = Total", totals.debit, -sum(txns.filter((t) => t.amount < 0).map((t) => t.amount))));
+  }
+  if (opening === undefined) checks.push(check("opening balance found", 1, 0));
+  return {
+    kind: "account",
+    account,
+    periodStart,
+    periodEnd,
+    opening: o,
+    closing: c,
+    txns,
+    checks,
+    reconciled: checks.every((k) => k.ok),
+  };
+}
+
+/** "1" + "000.00" → "1000.00": the thousands gap is wider than a word gap. */
+function joinThousands(line: Word[]): Word[] {
+  const out: Word[] = [];
+  for (const w of line) {
+    const last = out.at(-1);
+    if (last && /^-?\d{1,3}$/.test(last.text) && /^\d{3}[.\s]/.test(w.text) && w.x0 - last.x1 < 8) {
+      out[out.length - 1] = { ...last, text: last.text + w.text, x1: w.x1 };
+    } else out.push(w);
+  }
+  return out;
+}
