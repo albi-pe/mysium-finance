@@ -1,0 +1,41 @@
+import type { Sql } from "./db";
+
+export interface Job<P = Record<string, unknown>> {
+  id: number;
+  kind: string;
+  payload: P;
+  attempts: number;
+}
+
+export async function enqueue(sql: Sql, kind: string, payload: object, requires: "cpu" | "llm" = "cpu") {
+  await sql`insert into jobs (kind, payload, requires) values (${kind}, ${sql.json(payload as never)}, ${requires})`;
+}
+
+const LEASE = "10 minutes";
+
+/** Claim one due job, returning lapsed leases to the queue first. */
+export async function claim(sql: Sql, requires: "cpu" | "llm"): Promise<Job | undefined> {
+  await sql`update jobs set status = 'queued', lease_until = null
+            where status = 'running' and lease_until < now()`;
+  const [job] = await sql<Job[]>`
+    update jobs set status = 'running', attempts = attempts + 1,
+      lease_until = now() + ${LEASE}::interval, updated_at = now()
+    where id = (select id from jobs where status = 'queued' and requires = ${requires} and run_after <= now()
+                order by id for update skip locked limit 1)
+    returning id, kind, payload, attempts`;
+  return job;
+}
+
+export async function complete(sql: Sql, id: number) {
+  await sql`update jobs set status = 'done', lease_until = null, error = null, updated_at = now() where id = ${id}`;
+}
+
+/** Fail an attempt; retried with backoff until max_attempts. `spend: false` re-queues for free. */
+export async function fail(sql: Sql, id: number, error: string, spend = true) {
+  await sql`update jobs set
+      attempts = attempts - ${spend ? 0 : 1},
+      status = case when ${spend} and attempts >= max_attempts then 'failed' else 'queued' end,
+      run_after = now() + (least(attempts, 6) * interval '30 seconds'),
+      lease_until = null, error = ${error}, updated_at = now()
+    where id = ${id}`;
+}

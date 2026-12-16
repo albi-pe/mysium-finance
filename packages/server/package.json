@@ -1,0 +1,18 @@
+{
+  "name": "@finance/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "backend": "bun run src/backend.ts",
+    "worker": "bun run src/worker.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@finance/core": "workspace:*",
+    "fflate": "0.8.2",
+    "hono": "5.0.2"
+  },
+  "devDependencies": { "@types/bun": "^1.4.1", "typescript": "^6.0.3" }
+}

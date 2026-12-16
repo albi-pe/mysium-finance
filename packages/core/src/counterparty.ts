@@ -1,0 +1,30 @@
+/**
+ * Who the money went to or came from, from a booking's text and details.
+ *
+ * Card bills carry the merchant in the text. Account statements start with a
+ * label ("APPLE PAY", "TWINT GELD EMPFANGEN VOM", "GUTSCHRIFT") that wraps
+ * onto the detail lines unpredictably, so text and details are read as one
+ * list of segments and the first one that is not a label or a reference wins.
+ */
+const SKIP = [
+  /^(APPLE PAY|GOOGLE PAY|TWINT|SAMSUNG PAY)\b/i,
+  /^(KAUF|BEZUG|GUTSCHRIFT|LASTSCHRIFT|ZAHLUNG|E-FINANCE|KONTOÜBERTRAG|ÜBERWEISUNG|GIRO|ESR|QR|BARGELD|GELD)\b/i,
+  /^(VOM|VON|AN) (\d{2}\.|TELEFON)/i,
+  /^VOM$/i,
+  /^\d{2}\.\d{2}\.\d{2,4}$/,
+  /^KARTEN NR\./i,
+  /^[A-Z]{2}\d{2}[A-Z0-9 ]{10,}$/,
+  /^(ABSENDER|EMPFÄNGER|MITTEILUNGEN|REFERENZEN|AUFTRAGGEBER|ZAHLUNGSZWECK):?$/i,
+  /^\d[\d ]{8,}$/,
+];
+
+export function counterparty(text: string, details: string[]): string {
+  const segs = [text, ...details].map((s) => s.trim()).filter(Boolean);
+  return clean(segs.find((s) => !SKIP.some((r) => r.test(s))) ?? text);
+}
+
+const clean = (s: string) =>
+  s
+    .replace(/\s+\((CH|DE|FR|IT|AT)\)$/i, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
