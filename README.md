@@ -1,5 +1,10 @@
 # Mysium Finance
 
+[![CI](https://github.com/orthizar/mysium-finance/actions/workflows/ci.yml/badge.svg)](https://github.com/orthizar/mysium-finance/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/orthizar/mysium-finance)](https://github.com/orthizar/mysium-finance/releases)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/orthizar/mysium-finance/badge)](https://scorecard.dev/viewer/?uri=github.com/orthizar/mysium-finance)
+[![License: AGPL-3.0](https://img.shields.io/github/license/orthizar/mysium-finance)](LICENSE)
+
 Self-hosted personal finance for Swiss bank customers. Upload your bank's PDF statements,
 check every parsed value against the original document, and get categorised spending,
 budgets, savings goals and investment records — on your own hardware.
@@ -20,6 +25,8 @@ budgets, savings goals and investment records — on your own hardware.
 Supported today: **PostFinance**. This covers account statements, Visa and prepaid card bills,
 fund savings-plan documents, interest and fee closings, and payment confirmations. More banks
 are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Where this is going: [ROADMAP.md](ROADMAP.md).
 
 ## Architecture
 
@@ -76,6 +83,13 @@ starts.
 Your statements never leave your server. The app makes no outbound calls, except to your
 identity provider and, once configured, an inference endpoint of your choice. Never attach
 real statements to issues: describe the layout, or anonymise the output of `dump.ts`.
+
+## Community
+
+[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) ·
+[Support](SUPPORT.md) · [Security policy](SECURITY.md) ·
+[Discussions](https://github.com/orthizar/mysium-finance/discussions) ·
+[Releasing](docs/releasing.md)
 
 ## License
 

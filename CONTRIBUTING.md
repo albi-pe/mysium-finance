@@ -23,4 +23,38 @@ discussing, share an anonymised `dump.ts` excerpt.
 - Conventional Commits; the body explains why.
 - Amounts are integer Rappen. Migrations are append-only.
 
+## Flow
+
+1. For anything larger than a small fix, open an issue or discussion first. Changes to the data
+   model, security, a public API or a new dependency need an [RFC](docs/rfcs/README.md). See
+   the [ROADMAP](ROADMAP.md) for where the project is going.
+2. Fork or branch, keep the PR to one concern, and fill in the PR template.
+3. The PR title is a Conventional Commit (`feat(core): ...`). PRs are **squash merged**, so
+   the title becomes the changelog entry.
+4. Rulesets require CI to pass; no approval is required, and the code owner reviews
+   outside PRs. Signed commits are encouraged.
+5. Be kind: see the [Code of Conduct](CODE_OF_CONDUCT.md). Questions go to
+   [Discussions](https://github.com/orthizar/mysium-finance/discussions), see
+   [SUPPORT.md](SUPPORT.md).
+
+Vulnerabilities go through a private advisory, never a public issue: [SECURITY.md](SECURITY.md).
+
+## Licence and sign-off
+
+Contributions are licensed under [AGPL-3.0-only](LICENSE), the project's licence. There is no
+CLA and no DCO sign-off requirement.
+
+## Releases
+
+Releases are automated. [release-please](https://github.com/googleapis/release-please) reads
+Conventional Commits on `main`, opens a release PR, and merging it tags and publishes
+immutable images. Do not tag or bump versions by hand. Details in
+[docs/releasing.md](docs/releasing.md).
+
+## AI-assisted contributions
+
+Welcome, with the same bar as any other. You are responsible for what you submit: read it,
+run it, understand it. Disclose the agent in the PR template. Agents follow
+[AGENTS.md](AGENTS.md).
+
 See [AGENTS.md](AGENTS.md) for the full rule set (it applies to humans too).
