@@ -1,11 +1,13 @@
 import { connect, jobs, migrate, PARSER_VERSION } from "@finance/core";
 import { Hono } from "hono";
 import { ingest } from "./ingest";
+import { ingestRoute, sqlDeps, tokenRoutes } from "./routes/tokens";
 import { pathOf } from "./store";
 
 /**
- * The API. Only the web tier calls it, over the stack's internal network, with
- * a shared token and the signed-in username; it is not routed by the reverse proxy.
+ * The API. The web tier calls /v1 over the stack's internal network, with a
+ * shared token and the signed-in username. the reverse proxy routes exactly one path
+ * here directly: POST /api/ingest, authenticated by a per-device ingest token.
  */
 const sql = connect();
 await migrate(sql);
@@ -27,6 +29,9 @@ app.use("/v1/*", async (c, next) => {
   c.set("owner", owner);
   await next();
 });
+
+app.route("/", ingestRoute(sqlDeps(sql)));
+app.route("/v1", tokenRoutes(sql));
 
 app.post("/v1/files", async (c) => {
   const body = await c.req.parseBody({ all: true });

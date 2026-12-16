@@ -7,6 +7,7 @@ const ITEMS = [
   { href: "/transactions", label: "Transactions", icon: "M4 6h16M4 12h16M4 18h10" },
   { href: "/upload", label: "Upload", icon: "M12 16V4m0 0l-5 5m5-5l5 5M4 20h16" },
   { href: "/documents", label: "Documents", icon: "M7 3h7l5 5v13H7zM14 3v5h5" },
+  { href: "/settings", label: "Settings", icon: "M12 15a3 3 0 100-6 3 3 0 000 6zM4 12h2m12 0h2M12 4v2m0 12v2M6.3 6.3l1.4 1.4m8.6 8.6l1.4 1.4M6.3 17.7l1.4-1.4m8.6-8.6l1.4-1.4" },
 ];
 
 /** A top bar on wide screens, a bottom tab bar on phones (thumb reach). */
@@ -38,7 +39,7 @@ export function Nav() {
       </header>
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
         {ITEMS.map((i) => (
           <Link
