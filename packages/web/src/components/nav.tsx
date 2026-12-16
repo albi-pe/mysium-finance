@@ -1,0 +1,59 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const ITEMS = [
+  { href: "/", label: "Overview", icon: "M3 12l9-9 9 9M5 10v10h14V10" },
+  { href: "/transactions", label: "Transactions", icon: "M4 6h16M4 12h16M4 18h10" },
+  { href: "/upload", label: "Upload", icon: "M12 16V4m0 0l-5 5m5-5l5 5M4 20h16" },
+  { href: "/documents", label: "Documents", icon: "M7 3h7l5 5v13H7zM14 3v5h5" },
+];
+
+/** A top bar on wide screens, a bottom tab bar on phones (thumb reach). */
+export function Nav() {
+  const path = usePathname();
+  if (path.startsWith("/signin")) return null;
+  const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  return (
+    <>
+      <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-5xl items-center gap-6 px-4">
+          <Link href="/" className="flex items-center gap-2 font-semibold">
+            <span aria-hidden className="size-7 bg-brand [mask:url(/brand/mysium-mask.png)_center/contain_no-repeat]" />
+            Finance
+          </Link>
+          <nav aria-label="Main" className="hidden gap-1 md:flex">
+            {ITEMS.map((i) => (
+              <Link
+                key={i.href}
+                href={i.href}
+                aria-current={active(i.href) ? "page" : undefined}
+                className="rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:text-foreground"
+              >
+                {i.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+      </header>
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      >
+        {ITEMS.map((i) => (
+          <Link
+            key={i.href}
+            href={i.href}
+            aria-current={active(i.href) ? "page" : undefined}
+            className="flex min-h-14 flex-col items-center justify-center gap-1 text-xs text-muted-foreground aria-[current=page]:text-brand-ink"
+          >
+            <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <path d={i.icon} />
+            </svg>
+            {i.label}
+          </Link>
+        ))}
+      </nav>
+    </>
+  );
+}

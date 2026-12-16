@@ -1,0 +1,45 @@
+import Link from "next/link";
+import { backendJson } from "@/lib/api";
+import { KIND, StatusChip, type FileRow } from "@/components/doc-meta";
+import { day } from "@/lib/format";
+
+export const metadata = { title: "Documents" };
+
+export default async function Documents({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+  const { show } = await searchParams;
+  const { files } = await backendJson<{ files: FileRow[] }>("/v1/files");
+  const review = files.filter((f) => f.status !== "ok");
+  const list = show === "review" ? review : files;
+  return (
+    <div className="space-y-4">
+      <h1 className="text-2xl font-semibold">Documents</h1>
+      <div className="flex gap-2 text-sm">
+        <Link href="/documents" aria-current={show !== "review" ? "page" : undefined} className="rounded-full border border-border px-3 py-1.5 aria-[current=page]:bg-muted">
+          All {files.length}
+        </Link>
+        <Link href="/documents?show=review" aria-current={show === "review" ? "page" : undefined} className="rounded-full border border-border px-3 py-1.5 aria-[current=page]:bg-muted">
+          Needs review {review.length}
+        </Link>
+      </div>
+      <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+        {list.map((f) => (
+          <li key={f.id}>
+            <Link href={`/documents/${f.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-muted">
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">
+                  {KIND[f.kind] ?? f.kind}
+                  {f.summary?.periodEnd ? ` · ${day(f.summary.periodStart ?? f.summary.periodEnd)}–${day(f.summary.periodEnd)}` : ""}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {f.summary?.count != null ? `${f.summary.count} bookings · ` : ""}
+                  {f.error ?? f.name}
+                </p>
+              </div>
+              <StatusChip f={f} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

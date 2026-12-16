@@ -5,7 +5,9 @@ export type Sql = postgres.Sql;
 
 export function connect(url = process.env.DATABASE_URL): Sql {
   if (!url) throw new Error("DATABASE_URL is not set");
-  return postgres(url, { max: 5, transform: { undefined: null } });
+  const pwFile = process.env.DATABASE_PASSWORD_FILE;
+  const password = pwFile ? require("node:fs").readFileSync(pwFile, "utf8").trim() : undefined;
+  return postgres(url, { max: 5, password, transform: { undefined: null } });
 }
 
 /** Apply migrations/*.sql in name order, each once, under an advisory lock. */

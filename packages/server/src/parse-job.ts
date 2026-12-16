@@ -28,7 +28,7 @@ export async function parseFile(sql: Sql, fileId: string) {
       insert into accounts (owner, kind, number) values (${file.owner}, ${r.kind}, ${r.account})
       on conflict (owner, number) do update set kind = excluded.kind returning id`;
     await tx`insert into statements (owner, account_id, file_id, period_start, period_end, opening, closing, reconciled)
-             values (${file.owner}, ${acct!.id}, ${fileId}, ${r.periodStart}, ${r.periodEnd}, ${r.opening}, ${r.closing}, ${r.reconciled})`;
+             values (${file.owner}, ${acct!.id}, ${fileId}, ${r.periodStart ?? null}, ${r.periodEnd ?? null}, ${r.opening}, ${r.closing}, ${r.reconciled})`;
     const seen = new Map<string, number>();
     for (const t of r.txns) {
       const base = [r.account, t.date, t.amount, t.text.toLowerCase().replace(/\s+/g, " ")].join("|");
@@ -36,8 +36,8 @@ export async function parseFile(sql: Sql, fileId: string) {
       seen.set(base, n);
       await tx`insert into transactions (owner, account_id, file_id, booking_date, value_date, purchase_date, amount, text, details,
                  counterparty, category_hint, fx, boxes, dedupe_key)
-               values (${file.owner}, ${acct!.id}, ${fileId}, ${t.date}, ${t.valueDate}, ${t.purchaseDate}, ${t.amount}, ${t.text},
-                 ${t.details}, ${counterparty(t.text, t.details)}, ${t.categoryHint}, ${t.foreign ? tx.json(t.foreign) : null},
+               values (${file.owner}, ${acct!.id}, ${fileId}, ${t.date}, ${t.valueDate ?? null}, ${t.purchaseDate ?? null}, ${t.amount}, ${t.text},
+                 ${t.details}, ${counterparty(t.text, t.details)}, ${t.categoryHint ?? null}, ${t.foreign ? tx.json(t.foreign) : null},
                  ${tx.json(t.boxes as never)}, ${base + "|" + n})
                on conflict (owner, dedupe_key) do nothing`;
     }

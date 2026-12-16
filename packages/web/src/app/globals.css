@@ -1,0 +1,184 @@
+@import "tailwindcss";
+
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * Palette
+ *
+ * The brand pair in docs/conventions/branding.md — #5dbcd9 primary, #479166
+ * secondary — is for BRAND surfaces. Neither works as a data colour, and that
+ * is measured rather than felt: run against the dataviz validator on
+ * 2026-08-31, #5dbcd9 sits above the dark lightness band (OKLCH L 0.749, band
+ * 0.48–0.67) and both fall under the chroma floor (0.099 and 0.100, floor
+ * 0.10) — so as a mark they read grey. Against each other they measure ΔE 11.1
+ * where the floor is 15, which is the same fact branding.md already records as
+ * a 1.75 contrast ratio and warns not to lean on.
+ *
+ * So the brand hues dress the chrome (the mark, the sign-in button, focus
+ * rings) and every mark that encodes a number uses ONE hue: the brand blue
+ * snapped into the passing band for each mode. Both snapped steps pass the
+ * validator's lightness, chroma and contrast checks against the surface they
+ * actually render on.
+ *
+ * Every chart here is single-series, which is what makes one hue sufficient
+ * and why no chart carries a legend — the tile's own label names what is
+ * plotted. If a second series is ever added it must not be the brand green.
+ *
+ * Status colours are the reserved four. They are never reused as a series, and
+ * they always ship beside a word: two of them are under 3:1 on the light
+ * surface by design, so colour alone never carries the meaning.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-heading: var(--font-sans);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-brand: var(--brand);
+  --color-brand-2: var(--brand-2);
+  --color-brand-ink: var(--brand-ink);
+  --color-good: var(--good);
+  --color-warning: var(--warning);
+  --color-serious: var(--serious);
+  --color-critical: var(--critical);
+  --color-track: var(--track);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+:root {
+  /* No webfont. The dataviz reference keeps every figure — including the hero
+   * number — in the system sans, and dropping next/font also drops a Google
+   * Fonts fetch from `next build`, which would otherwise make the image build
+   * depend on a network the CI runner might not have. */
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius: 0.75rem;
+
+  --background: #f3f4f5;
+  --foreground: #14181c;
+  --card: #ffffff;
+  --card-foreground: #14181c;
+  --popover: #ffffff;
+  --popover-foreground: #14181c;
+  --primary: #5dbcd9;
+  /* branding.md: #5dbcd9 measures 2.17 against white and fails body text at
+   * any size, so the label on a brand fill is dark, never white. */
+  --primary-foreground: #0b0b0b;
+  --secondary: #eceef0;
+  --secondary-foreground: #14181c;
+  --muted: #eceef0;
+  --muted-foreground: #5c6570;
+  --accent: #eceef0;
+  --accent-foreground: #14181c;
+  --destructive: #d03b3b;
+  --border: #e2e5e7;
+  --input: #e2e5e7;
+  --ring: #178eac;
+
+  --brand: #5dbcd9;
+  --brand-2: #479166;
+  /* The logo is a graphic, so it needs 3:1: #5dbcd9 is 1.97 on this ground. */
+  --brand-ink: #227893;
+  /* The single data hue, snapped into the light band. */
+  --chart-1: #178eac;
+  --track: #cfe6ee;
+
+  --good: #0ca30c;
+  --warning: #fab219;
+  --serious: #ec835a;
+  --critical: #d03b3b;
+}
+
+/* Dark values are declared twice on purpose: the media query follows the OS,
+ * the class follows an explicit choice, and the class has to win both ways. */
+.dark,
+:root:where(.dark) {
+  --background: #0e1114;
+  --foreground: #e8eaec;
+  --card: #171b1f;
+  --card-foreground: #e8eaec;
+  --popover: #171b1f;
+  --popover-foreground: #e8eaec;
+  --primary: #5dbcd9;
+  --primary-foreground: #0b0b0b;
+  --secondary: #1d2227;
+  --secondary-foreground: #e8eaec;
+  --muted: #1d2227;
+  --muted-foreground: #98a0a8;
+  --accent: #1d2227;
+  --accent-foreground: #e8eaec;
+  --destructive: #d03b3b;
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: #34a1bf;
+
+  --chart-1: #34a1bf;
+  --track: #24404b;
+  --brand-ink: #5dbcd9;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not(.light)) {
+    --background: #0e1114;
+    --foreground: #e8eaec;
+    --card: #171b1f;
+    --card-foreground: #e8eaec;
+    --popover: #171b1f;
+    --popover-foreground: #e8eaec;
+    --primary: #5dbcd9;
+    --primary-foreground: #0b0b0b;
+    --secondary: #1d2227;
+    --secondary-foreground: #e8eaec;
+    --muted: #1d2227;
+    --muted-foreground: #98a0a8;
+    --accent: #1d2227;
+    --accent-foreground: #e8eaec;
+    --destructive: #d03b3b;
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: #34a1bf;
+
+    --chart-1: #34a1bf;
+    --track: #24404b;
+    --brand-ink: #5dbcd9;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+    color-scheme: light dark;
+  }
+  /* A large standalone value uses the font's proportional figures; tabular is
+   * reserved for columns that must align. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -1,0 +1,27 @@
+# finance-web: Next.js, built and served by Bun.
+#
+# Next.js is built and served by Bun (verified with Next 16.5.1 on Bun 1.4.5).
+# If an upgrade regresses, the symptom is a process that boots and answers 500
+# to every dynamic request — smoke-test a dynamic route, not just the port.
+FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS build
+WORKDIR /app
+COPY package.json bun.lock ./
+COPY packages/core/package.json packages/core/
+COPY packages/server/package.json packages/server/
+COPY packages/web/package.json packages/web/
+RUN bun install --frozen-lockfile --filter '@finance/web'
+COPY packages/web packages/web
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN cd packages/web && bun --bun ./node_modules/.bin/next build
+
+FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=8080 HOSTNAME=0.0.0.0
+COPY --from=build /app/packages/web/.next/standalone ./
+COPY --from=build /app/packages/web/.next/static ./packages/web/.next/static
+COPY --from=build /app/packages/web/public ./packages/web/public
+COPY packages/web/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+USER 99:100
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+CMD ["bun", "packages/web/server.js"]

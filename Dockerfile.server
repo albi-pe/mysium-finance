@@ -1,0 +1,17 @@
+# finance-server: the backend (default) and the worker (`command: worker`).
+# Bun installs and runs; TypeScript is executed directly, so there is no build stage.
+# Types are checked in CI, not here. Pinned by tag and digest.
+FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b
+WORKDIR /app
+ENV NODE_ENV=production PORT=8080
+COPY package.json bun.lock ./
+COPY packages/core/package.json packages/core/
+COPY packages/server/package.json packages/server/
+COPY packages/web/package.json packages/web/
+RUN bun install --frozen-lockfile --production --filter '@finance/server'
+COPY packages/core packages/core
+COPY packages/server packages/server
+USER 99:100
+EXPOSE 8080
+ENTRYPOINT ["bun", "run", "--cwd", "packages/server"]
+CMD ["backend"]

@@ -1,0 +1,33 @@
+export interface FileRow {
+  id: string;
+  name: string;
+  kind: string;
+  status: "ok" | "review" | "failed" | null;
+  job: string | null;
+  summary: { periodStart?: string; periodEnd?: string; count?: number; proof?: boolean } | null;
+  error: string | null;
+}
+
+export const KIND: Record<string, string> = {
+  rep: "Account statement",
+  kk: "Card bill",
+  dep: "Fund trade",
+  tax: "Interest & fees",
+  kk_interest: "Card interest",
+  cre: "Credit advice",
+  receipt: "Receipt",
+  unknown: "Other",
+};
+
+export function StatusChip({ f }: { f: Pick<FileRow, "status" | "job"> }) {
+  const [label, cls] =
+    f.job === "queued" || f.job === "running"
+      ? ["Parsing", "bg-muted text-muted-foreground"]
+      : f.status === "ok"
+        ? ["Reconciled", "bg-good/15 text-good"]
+        : f.status === "review"
+          ? ["Needs review", "bg-warning/15 text-warning"]
+          : ["Failed", "bg-critical/15 text-critical"];
+  return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${cls}`}>{label}</span>;
+}
+
