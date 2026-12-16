@@ -13,7 +13,7 @@ export { parseCamt053 };
  * 3: ISO 20022 camt.053 XML statements.
  * 2: fund, interest and payment-confirmation documents; overprinted glyphs merged.
  */
-export const PARSER_VERSION = 3;
+export const PARSER_VERSION = 4;
 
 export type DocKind = "rep" | "kk" | "dep" | "tax" | "kk_interest" | "cre" | "camt053" | "unknown";
 
