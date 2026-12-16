@@ -1,9 +1,14 @@
 import type { PdfText } from "../pdf";
+import type { ParsedDoc } from "./common";
+import { parseCre } from "./cre";
+import { parseDep } from "./dep";
 import { parseKk } from "./kk";
 import { parseRep } from "./rep";
+import { parseKkInterest, parseTax } from "./tax";
 
 export * from "./common";
-export const PARSER_VERSION = 1;
+/** 2: fund, interest and payment-confirmation documents; overprinted glyphs merged. */
+export const PARSER_VERSION = 2;
 
 export type DocKind = "rep" | "kk" | "dep" | "tax" | "kk_interest" | "cre" | "unknown";
 
@@ -19,6 +24,14 @@ export function kindFromName(name: string): DocKind {
   return "unknown";
 }
 
-export const parsers = { rep: parseRep, kk: parseKk } as const;
-export const parse = (kind: DocKind, pdf: PdfText) =>
-  kind in parsers ? parsers[kind as keyof typeof parsers](pdf) : undefined;
+export const parsers: Record<Exclude<DocKind, "unknown">, (pdf: PdfText) => ParsedDoc> = {
+  rep: parseRep,
+  kk: parseKk,
+  dep: parseDep,
+  tax: parseTax,
+  kk_interest: parseKkInterest,
+  cre: parseCre,
+};
+
+export const parse = (kind: DocKind, pdf: PdfText): ParsedDoc | undefined =>
+  kind === "unknown" ? undefined : parsers[kind](pdf);

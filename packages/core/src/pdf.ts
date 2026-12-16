@@ -50,6 +50,19 @@ export function lines(words: Word[], tol = 2): Word[][] {
     else out.push([w]);
   }
   for (const l of out) l.sort((p, q) => p.x0 - q.x0);
+  return out.map(dropOverprint);
+}
+
+/**
+ * Some PostFinance PDFs fake bold by drawing each glyph two or three times at
+ * nearly the same position ("ZZaahhlluunngg"). Keep one of each.
+ */
+export function dropOverprint(line: Word[]): Word[] {
+  const out: Word[] = [];
+  for (const w of line) {
+    const dup = out.some((o) => o.text === w.text && Math.abs(o.x0 - w.x0) < 0.8 && Math.abs(o.y1 - w.y1) < 0.8);
+    if (!dup) out.push(w);
+  }
   return out;
 }
 

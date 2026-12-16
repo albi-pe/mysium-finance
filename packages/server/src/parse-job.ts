@@ -13,12 +13,34 @@ export async function parseFile(sql: Sql, fileId: string) {
     await tx`update parses set current = false where file_id = ${fileId}`;
     await tx`delete from transactions where file_id = ${fileId}`;
     await tx`delete from statements where file_id = ${fileId}`;
+    await tx`delete from trades where file_id = ${fileId}`;
+    await tx`delete from holdings where file_id = ${fileId}`;
     if (!r) {
       await tx`insert into parses (file_id, parser, parser_version, status, pages, error)
                values (${fileId}, ${file.kind}, ${PARSER_VERSION}, 'review', ${tx.json(pdf.pages)}, 'no parser for this document type yet')`;
       return;
     }
     const status = r.reconciled ? "ok" : "review";
+    if (r.kind === "evidence") {
+      // Its cash movement is already a statement booking: store the detail, never a booking.
+      await tx`insert into parses (file_id, parser, parser_version, status, checks, pages, summary)
+               values (${fileId}, ${file.kind}, ${PARSER_VERSION}, ${status}, ${tx.json(r.checks as never)}, ${tx.json(pdf.pages)},
+                       ${tx.json({ kind: "evidence", doc: r.doc, date: r.date ?? null, periodEnd: r.date ?? null, fields: r.fields, boxes: r.boxes, count: 0 } as never)})`;
+      for (const t of r.trades) {
+        const key = [t.kind, t.date, t.isin ?? "", t.units ?? "", t.total].join("|");
+        await tx`insert into trades (owner, file_id, kind, trade_date, isin, name, units, price, gross, commission, tax, total, box, dedupe_key)
+                 values (${file.owner}, ${fileId}, ${t.kind}, ${t.date}, ${t.isin ?? null}, ${t.name ?? null}, ${t.units ?? null}, ${t.price ?? null},
+                   ${t.gross}, ${t.commission}, ${t.tax}, ${t.total}, ${t.box ? tx.json(t.box as never) : null}, ${key})
+                 on conflict (owner, dedupe_key) do nothing`;
+      }
+      for (const h of r.holdings) {
+        await tx`insert into holdings (owner, file_id, as_of, isin, name, currency, units, price, value, box)
+                 values (${file.owner}, ${fileId}, ${h.date}, ${h.isin}, ${h.name}, ${h.currency}, ${h.units}, ${h.price}, ${h.value},
+                   ${h.box ? tx.json(h.box as never) : null})
+                 on conflict (owner, as_of, isin) do nothing`;
+      }
+      return;
+    }
     await tx`insert into parses (file_id, parser, parser_version, status, checks, pages, summary)
              values (${fileId}, ${file.kind}, ${PARSER_VERSION}, ${status}, ${tx.json(r.checks as never)}, ${tx.json(pdf.pages)},
                      ${tx.json({ account: r.account, kind: r.kind, proof: !!r.proof, periodStart: r.periodStart, periodEnd: r.periodEnd, opening: r.opening, closing: r.closing, count: r.txns.length })})`;

@@ -1,0 +1,37 @@
+import { wordLines, type PdfText } from "../pdf";
+import { amounts, box, check, evidence, isoDate, sum, text, type ParsedEvidence } from "./common";
+
+/**
+ * E-Finance payment confirmation (`CRE_*`, "Zahlungsbestätigung"). The debit
+ * is in the monthly statement; this adds the recipient, so it is evidence.
+ * Each payment row starts with its currency; recipient lines follow it.
+ */
+export function parseCre(pdf: PdfText): ParsedEvidence {
+  const ls = wordLines(pdf.words);
+  const t = ls.map(text);
+  const date = isoDate(/Datum:\s*(\d{2}\.\d{2}\.\d{4})/.exec(t.find((s) => /Datum:/.test(s)) ?? "")?.[1] ?? "");
+  const start = t.findIndex((s) => /^Empfänger/.test(s));
+  const end = t.findIndex((s, i) => i > start && /^Total\b/.test(s));
+  const payments: { amount: number; recipient: string[]; box: ReturnType<typeof box> }[] = [];
+  for (const l of ls.slice(start + 1, end)) {
+    const a = amounts(l);
+    if (/^[A-Z]{3}$/.test(l[0]?.text ?? "") && a.length) payments.push({ amount: a.at(-1)!.r, recipient: [], box: box(l) });
+    else if (payments.length) payments.at(-1)!.recipient.push(text(l));
+  }
+  const total = amounts(ls[end] ?? []).at(-1)?.r ?? -1;
+  const fee = amounts(ls.find((l) => /^Preis\b/.test(text(l))) ?? []).at(-1)?.r ?? 0;
+  const checks = [
+    check("payments found", 1, payments.length ? 1 : 0),
+    check("payments = Total", total, sum(payments.map((p) => p.amount))),
+  ];
+  return evidence("payment_confirmation", checks, {
+    date,
+    fields: {
+      payments: payments.length,
+      total,
+      fee,
+      recipient: payments[0]?.recipient[0] ?? "",
+    },
+    boxes: payments.map((p) => ({ label: p.recipient[0] ?? "payment", box: p.box })),
+  });
+}

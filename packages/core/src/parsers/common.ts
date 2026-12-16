@@ -80,3 +80,101 @@ export const check = (name: string, expected: number, actual: number): Check => 
 });
 
 export const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+
+/** An investment event from a fund document. Units and prices are decimals; money is Rappen. */
+export interface ParsedTrade {
+  kind: "buy" | "reinvest" | "distribution" | "fee";
+  date: string;
+  isin?: string;
+  name?: string;
+  units?: number;
+  price?: number;
+  gross: number;
+  commission: number;
+  tax: number;
+  /** Cash effect on the account: negative = debited. */
+  total: number;
+  box?: Box;
+}
+
+export interface ParsedHolding {
+  date: string;
+  isin: string;
+  name: string;
+  currency: string;
+  units: number;
+  price: number;
+  value: number;
+  box?: Box;
+}
+
+/**
+ * A document whose money movement is already a booking in the monthly account
+ * statement (interest closings, fund trades, payment confirmations). It is
+ * kept as evidence and for its detail (trades, holdings), never as a booking,
+ * or the money would count twice.
+ */
+export interface ParsedEvidence {
+  kind: "evidence";
+  doc: string;
+  date?: string;
+  account?: string;
+  fields: Record<string, number | string>;
+  trades: ParsedTrade[];
+  holdings: ParsedHolding[];
+  boxes: { label: string; box: Box }[];
+  checks: Check[];
+  reconciled: boolean;
+  /** Evidence has no bookings; the field keeps callers uniform. */
+  txns: [];
+}
+
+export type ParsedDoc = ParsedStatement | ParsedEvidence;
+
+/** "6 144.13" arrives as two words: the thousands gap is wider than a word gap. */
+export function joinThousands(line: Word[]): Word[] {
+  const out: Word[] = [];
+  for (const w of line) {
+    const last = out.at(-1);
+    if (last && /^-?\d{1,3}$/.test(last.text) && /^\d{3}[.\s]/.test(w.text) && w.x0 - last.x1 < 8) {
+      out[out.length - 1] = { ...last, text: last.text + w.text, x1: w.x1 };
+    } else out.push(w);
+  }
+  return out;
+}
+
+/** A plain decimal ("0.542", "1'234.5", "9,5") → number, else undefined. */
+export function decimal(s: string): number | undefined {
+  const t = s.replace(/['’\s]/g, "").replace(",", ".");
+  return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : undefined;
+}
+
+/** Amounts (two decimals) on a line, left to right, after joining thousands. */
+export const amounts = (line: Word[]) =>
+  joinThousands(line)
+    .map((w) => ({ w, r: rappen(w.text) }))
+    .filter((a): a is { w: Word; r: number } => a.r !== undefined);
+
+/** The rightmost amount on a line. */
+export const lastAmount = (line: Word[]) => amounts(line).at(-1)?.r;
+
+/** Units × price equals the stated value within what the printed precision allows. */
+export function closeEnough(units: number, price: number, valueRappen: number, unitsDp = 3, priceDp = 2) {
+  const tol = Math.ceil((price * 0.5 * 10 ** -unitsDp + units * 0.5 * 10 ** -priceDp) * 100) + 1;
+  return Math.abs(Math.round(units * price * 100) - valueRappen) <= tol;
+}
+
+export function evidence(doc: string, checks: Check[], rest: Partial<ParsedEvidence> = {}): ParsedEvidence {
+  return {
+    kind: "evidence",
+    doc,
+    fields: {},
+    trades: [],
+    holdings: [],
+    boxes: [],
+    ...rest,
+    checks,
+    reconciled: checks.every((c) => c.ok),
+    txns: [],
+  };
+}
