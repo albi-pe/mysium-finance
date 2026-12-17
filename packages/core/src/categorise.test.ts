@@ -23,6 +23,8 @@ test("own names with umlauts or accents mark a transfer between own accounts", (
   expect(ruleLabel(t({ counterparty: "Müller Anna" }), [], ["MÜLLER ANNA"], [])?.category).toBe("transfer.own");
   expect(ruleLabel(t({ counterparty: "MÜLLER, ANNA" }), [], ["MÜLLER ANNA"], [])?.category).toBe("transfer.own");
   expect(ruleLabel(t({ counterparty: "Rénée Muster" }), [], ["RÉNÉE MUSTER"], [])?.category).toBe("transfer.own");
+  // a decomposed accent (u + combining diaeresis) matches the composed form
+  expect(ruleLabel(t({ counterparty: "Mu\u0308ller Anna" }), [], ["MÜLLER ANNA"], [])?.category).toBe("transfer.own");
   expect(ruleLabel(t({ counterparty: "Müller Anna" }), [], ["MUSTER ANNA"], [])).toBeUndefined();
 });
 
