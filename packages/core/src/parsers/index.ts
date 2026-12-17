@@ -7,8 +7,12 @@ import { parseRep } from "./rep";
 import { parseKkInterest, parseTax } from "./tax";
 
 export * from "./common";
-/** 2: fund, interest and payment-confirmation documents; overprinted glyphs merged. */
-export const PARSER_VERSION = 2;
+/**
+ * 2: fund, interest and payment-confirmation documents; overprinted glyphs merged.
+ * 3: a document kind with no parser (a photo, a scan) yields no parse instead of throwing.
+ *    Parser output is unchanged; the bump only marks earlier parses as outdated.
+ */
+export const PARSER_VERSION = 3;
 
 export type DocKind = "rep" | "kk" | "dep" | "tax" | "kk_interest" | "cre" | "unknown";
 
