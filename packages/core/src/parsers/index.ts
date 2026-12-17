@@ -9,7 +9,7 @@ import { parseKkInterest, parseTax } from "./tax";
 
 export * from "./common";
 /** 3: salary certificates. 2: fund, interest and payment-confirmation documents; overprinted glyphs merged. */
-export const PARSER_VERSION = 3;
+export const PARSER_VERSION = 4;
 
 export type DocKind = "rep" | "kk" | "dep" | "tax" | "kk_interest" | "cre" | "lohnausweis" | "unknown";
 
@@ -22,7 +22,7 @@ export function kindFromName(name: string): DocKind {
   if (n.startsWith("DEP_")) return "dep";
   if (n.startsWith("TAX_")) return "tax";
   if (n.startsWith("CRE_")) return "cre";
-  if (/^(lohnausweis|LOHN_)/i.test(n)) return "lohnausweis";
+  if (/lohnausweis|^LOHN_/i.test(n)) return "lohnausweis";
   return "unknown";
 }
 
