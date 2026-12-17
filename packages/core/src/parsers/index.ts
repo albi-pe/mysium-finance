@@ -9,7 +9,7 @@ import { parseKkInterest, parseTax } from "./tax";
 
 export * from "./common";
 /** 3: salary certificates. 2: fund, interest and payment-confirmation documents; overprinted glyphs merged. */
-export const PARSER_VERSION = 4;
+export const PARSER_VERSION = 5;
 
 export type DocKind = "rep" | "kk" | "dep" | "tax" | "kk_interest" | "cre" | "lohnausweis" | "unknown";
 
