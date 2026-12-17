@@ -8,7 +8,7 @@ import { parseKkInterest, parseTax } from "./tax";
 
 export * from "./common";
 export * from "./csv";
-/** 3: declarative CSV mappings. 2: fund, interest and payment-confirmation documents; overprinted glyphs merged. */
+/** 4: declarative CSV mappings (3 was never released). 2: fund, interest and payment-confirmation documents; overprinted glyphs merged. */
 export const PARSER_VERSION = 4;
 
 export type DocKind = "rep" | "kk" | "dep" | "tax" | "kk_interest" | "cre" | "unknown";
