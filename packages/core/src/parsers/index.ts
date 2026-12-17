@@ -9,8 +9,9 @@ import { parseKkInterest, parseTax } from "./tax";
 
 export * from "./common";
 export { parseCamt053 };
+export { decodeXml, MAX_XML_BYTES } from "./xml";
 /**
- * 3: ISO 20022 camt.053 XML statements.
+ * 4: ISO 20022 camt.053 XML statements (3 was an unreleased step of the same change).
  * 2: fund, interest and payment-confirmation documents; overprinted glyphs merged.
  */
 export const PARSER_VERSION = 4;
