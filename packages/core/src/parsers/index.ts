@@ -7,7 +7,7 @@ import { parseRep } from "./rep";
 import { parseKkInterest, parseTax } from "./tax";
 
 export * from "./common";
-/** 2: fund, interest and payment-confirmation documents; overprinted glyphs merged. */
+/** 3: fees ledger. 2: fund, interest and payment-confirmation documents; overprinted glyphs merged. */
 export const PARSER_VERSION = 3;
 
 export type DocKind = "rep" | "kk" | "dep" | "tax" | "kk_interest" | "cre" | "unknown";
